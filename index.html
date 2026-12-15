@@ -348,6 +348,9 @@ body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--charco
 // ═══════════════════════════════════════════════
 let PRODUCTS = [];
 
+// Formaten zonder vaste prijs staan in products.json als 9999 (= prijs op aanvraag)
+function isOnRequest(p) { return !(p.price > 0) || p.price >= 9999; }
+
 async function loadProducts() {
   try {
     const res = await fetch('products.json');
@@ -433,8 +436,8 @@ function renderCatalogPage() {
         <div class="pr-detail">${esc(p.finish || '')}${p.finish && p.description ? ' · ' : ''}${esc(p.description || '')}</div>
       </div>
       <div class="pr-right">
-        <div class="pr-price">€${p.price.toFixed(0)}</div>
-        <div class="pr-unit">${unitStr}</div>
+        <div class="pr-price">${isOnRequest(p) ? 'Op aanvraag' : '€' + p.price.toFixed(0)}</div>
+        <div class="pr-unit">${isOnRequest(p) ? '' : unitStr}</div>
       </div>
       <div class="pr-check">${isSel ? '✓' : ''}</div>
     </div>`;
@@ -502,8 +505,8 @@ function renderSelList() {
         <div class="sel-item-detail">${esc(p.finish || '')}${p.finish && p.description ? ' · ' : ''}${esc(p.description || '')}</div>
       </div>
       <div style="text-align:right">
-        <div class="sel-item-price">€${p.price.toFixed(0)}</div>
-        <div class="sel-item-unit">${unitStr}</div>
+        <div class="sel-item-price">${isOnRequest(p) ? 'Op aanvraag' : '€' + p.price.toFixed(0)}</div>
+        <div class="sel-item-unit">${isOnRequest(p) ? '' : unitStr}</div>
       </div>
       <button class="sel-remove" onclick="removeSelected(${i})" title="Verwijder">✕</button>
     </div>`;
@@ -587,7 +590,8 @@ async function generateEmail() {
     const mat  = isFr ? (p.material_fr  || p.material)  : p.material;
     const fin  = isFr ? (p.finish_fr    || p.finish)    : p.finish;
     const desc = isFr ? (p.description_fr || p.description) : p.description;
-    return `- ${mat} | ${fin || (isFr ? 'n/d' : 'n/b')} | ${desc} — €${p.price.toFixed(0)}${unitStr}`;
+    const priceStr = isOnRequest(p) ? (isFr ? 'prix sur demande' : 'prijs op aanvraag') : `€${p.price.toFixed(0)}${unitStr}`;
+    return `- ${mat} | ${fin || (isFr ? 'n/d' : 'n/b')} | ${desc} — ${priceStr}`;
   }).join('\n');
   const systemPrompt = lang === 'fr'
     ? `Tu es un collaborateur commercial chez Brachot Harelbeke, une entreprise belge spécialisée dans les matériaux de surface en pierre naturelle et matériaux composites. Brachot est un grossiste et ne vend PAS directement — les clients doivent s'adresser à un distributeur agréé. Tu rédiges des e-mails de suivi professionnels en français en vouvoyant le destinataire (vous, votre, vos). Ton ton est courtois, professionnel et direct.`
